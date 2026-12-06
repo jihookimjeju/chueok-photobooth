@@ -132,10 +132,6 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
     <div class="grid2">
       <div>
         <h2>어서 오세요, 어떤 사진으로 해드릴까요?</h2>
-        <fieldset><legend>사진 형태</legend><div class="opts">
-          <label class="opt"><input type="radio" name="layout" value="strip" checked><b>세로 네 컷 띠</b><span>지갑에 쏙, 2×6인치 비율</span></label>
-          <label class="opt"><input type="radio" name="layout" value="grid"><b>2×2 명함판 넷</b><span>5×7 명함판 네 장을 한 판에</span></label>
-        </div></fieldset>
         <fieldset><legend>인화 방식</legend><div class="opts" id="films"></div></fieldset>
         <fieldset><legend>대지</legend><div class="opts">
           <label class="opt"><input type="radio" name="paper" value="dark" checked><b>검정 앨범 대지</b><span>사진첩 속 그 검은 종이</span></label>
@@ -386,7 +382,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const FILMS={bw:['흑백 은염 인화','깊은 검정, 거친 입자'],sepia:['세피아 바랜 사진','누렇게 익은 갈색 톤'],hand:['손 채색 사진','흑백 위에 옅은 물감'],color80:['80년대 컬러','붉게 바랜 필름 색']};
 const LINES=[['자, 렌즈 보시고요. 턱 살짝 당기세요.','어깨 힘 빼시고, 눈 크게 뜨세요!','좋아요, 이번엔 살짝 웃어 볼까요? 김치~','마지막 장입니다. 움직이지 마세요!'],'찰칵! 좋습니다.'];
 const now=new Date();
-const S={layout:'strip',film:'bw',paper:'dark',interval:5,year:1985,name:'',mirror:true,shots:[null,null,null,null],dev:[],busy:false,step:1,reached:1,mode:'cam'};
+const S={layout:'grid',film:'bw',paper:'dark',interval:5,year:1985,name:'',mirror:true,shots:[null,null,null,null],dev:[],busy:false,step:1,reached:1,mode:'cam'};
 let stream=null,dl=null,finalCanvas=null,ac=null;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -397,9 +393,9 @@ $('#films').innerHTML=Object.entries(FILMS).map(([k,[n,d]])=>`<label class="opt"
 $('#year').innerHTML=Array.from({length:now.getFullYear()-1959},(_,i)=>1960+i).map(y=>`<option${y===1985?' selected':''}>${y}</option>`).join('');
 const stamp=()=>`${S.year}. ${now.getMonth()+1}. ${now.getDate()}.`;
 function slip(){
-  S.layout=$('input[name=layout]:checked').value;S.film=$('input[name=film]:checked').value;S.paper=$('input[name=paper]:checked').value;
+  S.film=$('input[name=film]:checked').value;S.paper=$('input[name=paper]:checked').value;
   S.year=+$('#year').value;S.interval=+$('#interval').value;S.name=$('#name').value.trim();
-  const rows=[['성함',S.name?S.name+' 님':'손님'],['형태',S.layout==='strip'?'세로 네 컷 띠':'2×2 명함판'],['인화',FILMS[S.film][0]],['대지',S.paper==='dark'?'검정 앨범 대지':'흰 인화지'],['셔터 간격',S.interval+'초'],['날짜 도장',stamp()]];
+  const rows=[['성함',S.name?S.name+' 님':'손님'],['형태','2×2 네 컷'],['인화',FILMS[S.film][0]],['대지',S.paper==='dark'?'검정 앨범 대지':'흰 인화지'],['셔터 간격',S.interval+'초'],['날짜 도장',stamp()]];
   const dl_=$('#slip');dl_.innerHTML='';rows.forEach(([a,b])=>{const t=document.createElement('dt');t.textContent=a;const d=document.createElement('dd');d.textContent=b;dl_.append(t,d)});
   $('#video').style.filter=PREV[S.film];
 }
