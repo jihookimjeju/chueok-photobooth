@@ -554,7 +554,7 @@ function deckle(X,Y,w,h){const p=new Path2D(),s=12,t=6,nx=Math.round(w/s),ny=Mat
   for(let k=1;k<=nx;k++)p.lineTo(X+k*sx,Y+(k%2?t:0));for(let k=1;k<=ny;k++)p.lineTo(X+w-(k%2?t:0),Y+k*sy);
   for(let k=1;k<=nx;k++)p.lineTo(X+w-k*sx,Y+h-(k%2?t:0));for(let k=1;k<=ny;k++)p.lineTo(X+(k%2?t:0),Y+h-k*sy);p.closePath();return p}
 async function compose(){
-  try{await Promise.all(['64px "Black Han Sans"','48px "Nanum Pen Script"'].map(f=>document.fonts.load(f)))}catch(e){}
+  try{await Promise.all(['64px "Black Han Sans"','48px "Nanum Pen Script"','44px GeuriunXGukhanbakSingoyangI'].map(f=>document.fonts.load(f)))}catch(e){}
   if(S.dev.length<4||S.dev.some(d=>!d))S.dev=S.shots.map((s,i)=>develop(s,S.film,opt(),seeds[i]));
   const st=S.layout==='strip',fw=st?800:820,fh=Math.round(fw*4/3),m=st?50:60,gap=st?30:40,foot=230,cols=st?1:2,rows=st?4:2;
   const W=m*2+cols*fw+(cols-1)*gap,H=m+rows*fh+(rows-1)*gap+foot,c=mk(W,H),x=c.getContext('2d'),dark=S.paper==='dark',R=rng(7);
@@ -566,9 +566,9 @@ async function compose(){
     x.drawImage(d,X+bw,Y+bw,fw-2*bw,fh-2*bw)});
   const fy=H-foot+40,ink=dark?'#eadcc3':'#2a1f17';
   x.fillStyle=ink;x.font='64px "Black Han Sans", sans-serif';x.textBaseline='top';x.fillText('추억사진관',m,fy);
-  x.font='50px "Nanum Pen Script", cursive';x.fillStyle=dark?'#cdb999':'#5b4a3a';
+  x.font='44px GeuriunXGukhanbakSingoyangI, "Nanum Pen Script", cursive';x.fillStyle=dark?'#cdb999':'#5b4a3a';
   x.fillText(`${S.name?S.name+' 님 · ':''}${stamp()}`,m,fy+80);
-  x.font='30px "Nanum Pen Script", cursive';x.fillText(FILMS[S.film][0],m,fy+138);
+  x.font='28px GeuriunXGukhanbakSingoyangI, "Nanum Pen Script", cursive';x.fillText(FILMS[S.film][0],m,fy+138);
   const sx=W-m-80,sy=fy+70;x.save();x.translate(sx,sy);x.rotate(-.14);x.strokeStyle='#c3352b';x.fillStyle='#c3352b';x.lineWidth=6;x.globalAlpha=.88;
   x.beginPath();x.arc(0,0,74,0,7);x.stroke();x.beginPath();x.arc(0,0,62,0,7);x.lineWidth=2;x.stroke();
   x.font='34px "Black Han Sans", sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('추억',0,-18);x.fillText('사진관',0,22);x.restore();
