@@ -30,6 +30,16 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 </style>
 </head>
 <body>
+<style>
+.inapp{position:sticky;top:0;z-index:70;background:#b8322a;color:#fff;padding:10px max(4vw,12px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;line-height:1.4}
+.inapp p{margin:0;flex:1 1 260px}
+.inapp a,.inapp button{min-height:44px;display:inline-flex;align-items:center;padding:6px 14px;border-radius:6px;border:2px solid #fff;background:#fff;color:#b8322a;font-weight:700;text-decoration:none;cursor:pointer;font-size:15px}
+.inapp button{background:transparent;color:#fff}
+</style>
+<div class="inapp" id="inapp" hidden>
+  <p><b>앱 안의 브라우저에서는 카메라와 사진 저장이 막혀요.</b> 크롬(아이폰은 사파리)으로 열어 주세요. 버튼이 안 되면 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저로 열기’</b>를 눌러 주세요.</p>
+  <a id="inappOpen">크롬으로 열기</a><button id="inappCopy">주소 복사</button>
+</div>
 
 <style>
 .front{min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(#bcd3d8,#e4ece8 58%,#a99f8f 58%,#8f8676);padding:28px max(4vw,12px) 0;overflow:hidden}
@@ -383,7 +393,7 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
 <div class="sheet" id="sheet" hidden role="dialog" aria-label="사진 저장">
   <p id="sheetMsg">사진을 길게 누른 뒤 <b>‘이미지 다운로드’</b> 또는 <b>‘이미지 저장’</b>을 고르세요.</p>
   <img id="sheetImg" alt="저장할 네 컷 사진">
-  <div class="row" style="justify-content:center"><a class="btn main" id="extOpen" hidden>다른 브라우저로 열기</a><button class="btn" id="sheetClose">닫기</button></div>
+  <div class="row" style="justify-content:center"><a class="btn main" id="extOpen" hidden>크롬으로 열기</a><button class="btn" id="extCopy" hidden>주소 복사</button><button class="btn" id="sheetClose">닫기</button></div>
 </div>
 
 <style>
@@ -722,7 +732,7 @@ async function bag(){
   $('#final').removeAttribute('src');$('#note').textContent='인화하는 중…';
   finalCanvas=await compose();
   finalBlob=null;finalJpg='';
-  finalCanvas.toBlob(b=>{finalBlob=b;$('#final').src=URL.createObjectURL(b);$('#note').textContent='';try{$('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'a.png',{type:'image/png'})]}))}catch(e){}},'image/png');
+  finalCanvas.toBlob(b=>{finalBlob=b;$('#final').src=URL.createObjectURL(b);$('#note').textContent='';try{$('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'a.jpg',{type:'image/jpeg'})]}))}catch(e){}},'image/jpeg',.93);
   $('#bagName').textContent=(S.name||'손님')+' 귀하';$('#bagFilm').textContent=FILMS[S.film][0].split(' ')[0];$('#bagDate').textContent=stamp();
   $('#resInfo').textContent=`이번 사진: ${finalCanvas.width}×${finalCanvas.height}픽셀, ${FILMS[S.film][0]}`;
 }
@@ -730,18 +740,32 @@ if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{
 const UA=navigator.userAgent,isAndroid=/Android/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isMobile=isAndroid||isIOS;
 const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
 let finalBlob=null,finalJpg='';
-const fname=()=>`추억사진관 네컷 ${S.year}.png`;
+const pageUrl=()=>location.href.split('#')[0];
+function extHref(){const u=pageUrl();
+  if(/KAKAOTALK/i.test(UA))return 'kakaotalk://web/openExternal?url='+encodeURIComponent(u);
+  if(isIOS)return u.replace(/^https:\/\//,'x-safari-https://');
+  return 'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(u)+';end';}
+async function copyUrl(btn){const u=pageUrl();let ok=false;
+  try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e2){}}
+  btn.textContent=ok?'복사했어요! 크롬 주소창에 붙여넣기':u;}
+if(inApp&&/^https:/.test(location.href)){
+  $('#inapp').hidden=false;$('#inappOpen').href=extHref();$('#inappOpen').textContent=isIOS?'사파리로 열기':'크롬으로 열기';
+  $('#inappCopy').onclick=e=>copyUrl(e.currentTarget);
+  if(/KAKAOTALK/i.test(UA)){try{location.href=extHref()}catch(e){}}
+}
+$('#extCopy').onclick=e=>copyUrl(e.currentTarget);
+const fname=()=>`추억사진관 네컷 ${S.year}.jpg`;
 function openSheet(msg){
   if(!finalCanvas)return;if(!finalJpg)finalJpg=finalCanvas.toDataURL('image/jpeg',.92);
   $('#sheetImg').src=finalJpg;if(msg)$('#sheetMsg').innerHTML=msg;
   const ext=$('#extOpen'),url=location.href.split('#')[0];
-  if(inApp&&/^https:/.test(url)){ext.hidden=false;ext.href=/KAKAOTALK/i.test(UA)?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):(isAndroid?'intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end':url)}else ext.hidden=true;
+  ext.hidden=!inApp;$('#extCopy').hidden=!inApp;if(inApp){ext.href=extHref();ext.textContent=isIOS?'사파리로 열기':'크롬으로 열기'}
   $('#sheet').hidden=false;
 }
 $('#sheetClose').onclick=()=>{$('#sheet').hidden=true};
 $('#bigView').onclick=()=>openSheet('사진을 길게 누른 뒤 <b>‘이미지 다운로드’</b> 또는 <b>‘이미지 저장’</b>을 고르세요.');
 async function shareImg(){
-  const f=new File([finalBlob],fname(),{type:'image/png'});
+  const f=new File([finalBlob],fname(),{type:'image/jpeg'});
   await navigator.share({files:[f],title:'추억사진관 네컷'});
 }
 $('#share').onclick=async()=>{if(!finalBlob)return;try{await shareImg()}catch(e){if(e&&e.name!=='AbortError')openSheet()}};
@@ -749,7 +773,7 @@ $('#save').onclick=async()=>{
   if(!finalCanvas||!finalBlob){$('#note').textContent='인화가 끝나면 다시 눌러 주세요.';return}
   const note=t=>{$('#note').textContent=t};
   if(dl){try{await dl.save({filename:fname(),data:finalBlob});note('저장했어요. 또 오세요!');return}catch(e){if(e&&e.code==='declined'){note('저장을 취소했어요.');return}openSheet('이 앱에서는 바로 저장이 안 돼요. 사진을 길게 눌러 저장하거나, 휴대폰 브라우저(크롬 등)에서 열어 주세요.');return}}
-  if(inApp){openSheet('앱 안의 브라우저에서는 다운로드가 막혀 있어요. 사진을 길게 눌러 저장하거나 <b>다른 브라우저로 열기</b>를 눌러 주세요.');return}
+  if(inApp){openSheet('앱 안의 브라우저(인스타그램·카톡 등)에서는 저장이 막혀 있어요. <b>'+(isIOS?'사파리':'크롬')+'으로 열기</b>를 누르거나, 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저로 열기’</b>를 고른 뒤 다시 찍어 주세요.');return}
   if(isIOS&&navigator.canShare){try{await shareImg();note('공유 창에서 ‘이미지 저장’을 누르면 사진 앱에 저장돼요.');return}catch(e){if(e&&e.name==='AbortError')return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(finalBlob);a.download=fname();a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1500)}catch(e){}
   if(isMobile){note('다운로드 폴더(갤러리)에 저장했어요. 안 보이면 ‘사진 크게 보기’를 눌러 길게 눌러 저장해 주세요.')}
