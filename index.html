@@ -294,14 +294,14 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
 .brushes{display:flex;flex-wrap:wrap;gap:6px}.brushes button{min-height:44px;padding:4px 14px;border-radius:22px;border:2px solid #fff7e8;background:transparent;color:#fff7e8;cursor:pointer}
 .brushes button[aria-pressed=true]{background:#fff7e8;color:#2a1a10}
 .brushes i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
-.tool{position:absolute;width:120px;height:120px;pointer-events:none;opacity:0;transition:opacity .2s;left:42%;top:30%}
+.tool{position:absolute;width:120px;height:120px;overflow:visible;pointer-events:none;opacity:0;transition:opacity .2s;left:42%;top:30%}
 .tool.on{opacity:1}
 .pencil.on{animation:scrib .9s steps(1,end) infinite}
 @keyframes scrib{0%{transform:translate(0,0)}12%{transform:translate(18px,6px)}25%{transform:translate(-10px,14px)}37%{transform:translate(26px,22px)}50%{transform:translate(4px,-6px)}62%{transform:translate(-18px,8px)}75%{transform:translate(14px,30px)}87%{transform:translate(-4px,18px)}}
 .brush{left:20%;top:44%}
 .brush.on{animation:dab 1.1s ease-in-out infinite}
 @keyframes dab{0%,100%{transform:translate(0,0) rotate(0)}25%{transform:translate(6px,8px) rotate(-8deg)}50%{transform:translate(120px,4px) rotate(4deg)}75%{transform:translate(126px,12px) rotate(-6deg)}}
-.rtTag{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);white-space:nowrap;background:#3a2617;color:#fff;font-family:"Nanum Pen Script";font-size:24px;padding:2px 14px;border-radius:20px}
+.rtTag{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);text-align:center;line-height:1.15;background:#3a2617;color:#fff;font-family:"Nanum Pen Script";font-size:24px;padding:2px 14px;border-radius:20px}
 .rtThumbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:360px;margin:34px auto 0}
 .rtThumbs button{padding:0;border:2px solid transparent;border-radius:3px;background:none;cursor:pointer;min-height:44px}
 .rtThumbs button[aria-pressed=true]{border-color:#ffd779}
@@ -319,8 +319,8 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
         <div class="lightbox">
           <img id="rtImg" alt="수정 중인 사진">
           <canvas id="paintCv" width="900" height="1200" aria-label="볼과 입술을 칠하는 곳"></canvas>
-          <svg class="tool pencil" id="pencil" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(35 60 60)"><rect x="52" y="-6" width="16" height="78" fill="#f2c230" stroke="#2a1a10" stroke-width="2"/><rect x="52" y="-14" width="16" height="10" fill="#e98a9a" stroke="#2a1a10" stroke-width="2"/><polygon points="52,72 68,72 60,92" fill="#e9d2b0" stroke="#2a1a10" stroke-width="2"/><polygon points="57,84 63,84 60,92" fill="#2a1a10"/></g></svg>
-          <svg class="tool brush" id="brush" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-30 60 60)"><rect x="56" y="-10" width="8" height="70" fill="#8a5a34" stroke="#2a1a10" stroke-width="2"/><rect x="54" y="58" width="12" height="14" fill="#bbb" stroke="#2a1a10" stroke-width="2"/><path d="M54 72 Q60 98 66 72 Z" fill="#e8737f" stroke="#2a1a10" stroke-width="2"/></g></svg>
+          <svg class="tool pencil" id="pencil" viewBox="0 0 120 120" overflow="visible" aria-hidden="true"><g transform="rotate(35 60 60)"><rect x="52" y="-6" width="16" height="78" fill="#f2c230" stroke="#2a1a10" stroke-width="2"/><rect x="52" y="-14" width="16" height="10" fill="#e98a9a" stroke="#2a1a10" stroke-width="2"/><polygon points="52,72 68,72 60,92" fill="#e9d2b0" stroke="#2a1a10" stroke-width="2"/><polygon points="57,84 63,84 60,92" fill="#2a1a10"/></g></svg>
+          <svg class="tool brush" id="brush" viewBox="0 0 120 120" overflow="visible" aria-hidden="true"><g transform="rotate(-30 60 60)"><rect x="56" y="-10" width="8" height="70" fill="#8a5a34" stroke="#2a1a10" stroke-width="2"/><rect x="54" y="58" width="12" height="14" fill="#bbb" stroke="#2a1a10" stroke-width="2"/><path d="M54 72 Q60 98 66 72 Z" fill="#e8737f" stroke="#2a1a10" stroke-width="2"/></g></svg>
           <span class="rtTag" id="rtTag">수정 준비</span>
         </div>
         <div class="rtThumbs" id="rtThumbs"></div>
@@ -361,7 +361,9 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
         <p>봉투째 가져가세요. 저장 버튼이 막혀 있는 화면에서는 사진을 길게 누르거나 오른쪽 클릭해서 저장할 수 있어요.</p>
         <p class="small" id="resInfo"></p>
         <div class="ctl" style="max-width:360px">
-          <button class="btn main" id="save">사진 저장하기 (PNG)</button>
+          <button class="btn main" id="save">사진 저장하기</button>
+          <button class="btn" id="share" hidden>카톡·메시지로 보내기</button>
+          <button class="btn" id="bigView">사진 크게 보기 (길게 눌러 저장)</button>
           <button class="btn" id="again">같은 설정으로 다시 찍기</button>
           <button class="btn" id="reset">처음부터 다시 접수</button>
         </div>
@@ -371,6 +373,18 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
   </section>
 </div></main>
 <div class="flash" id="flash"></div>
+<style>
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(20,12,8,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff7e8;text-align:center}
+.sheet img{max-width:100%;max-height:70vh;box-shadow:0 10px 30px rgba(0,0,0,.5);-webkit-touch-callout:default;user-select:auto}
+.sheet p{margin:0;max-width:34em;font-size:16px}
+.sheet .btn{background:#fff7e8;color:#2a1a10;border-color:#fff7e8}.sheet .btn.main{background:#b8322a;border-color:#b8322a;color:#fff}
+.sheet a.btn{text-decoration:none;display:inline-flex;align-items:center}
+</style>
+<div class="sheet" id="sheet" hidden role="dialog" aria-label="사진 저장">
+  <p id="sheetMsg">사진을 길게 누른 뒤 <b>‘이미지 다운로드’</b> 또는 <b>‘이미지 저장’</b>을 고르세요.</p>
+  <img id="sheetImg" alt="저장할 네 컷 사진">
+  <div class="row" style="justify-content:center"><a class="btn main" id="extOpen" hidden>다른 브라우저로 열기</a><button class="btn" id="sheetClose">닫기</button></div>
+</div>
 
 <style>
 .more{border-top:1px solid var(--line);background:var(--paper)}
@@ -707,16 +721,39 @@ async function compose(){
 async function bag(){
   $('#final').removeAttribute('src');$('#note').textContent='인화하는 중…';
   finalCanvas=await compose();
-  finalCanvas.toBlob(b=>{$('#final').src=URL.createObjectURL(b);$('#note').textContent=''},'image/png');
+  finalBlob=null;finalJpg='';
+  finalCanvas.toBlob(b=>{finalBlob=b;$('#final').src=URL.createObjectURL(b);$('#note').textContent='';try{$('#share').hidden=!(navigator.canShare&&navigator.canShare({files:[new File([b],'a.png',{type:'image/png'})]}))}catch(e){}},'image/png');
   $('#bagName').textContent=(S.name||'손님')+' 귀하';$('#bagFilm').textContent=FILMS[S.film][0].split(' ')[0];$('#bagDate').textContent=stamp();
   $('#resInfo').textContent=`이번 사진: ${finalCanvas.width}×${finalCanvas.height}픽셀, ${FILMS[S.film][0]}`;
 }
 if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{});
+const UA=navigator.userAgent,isAndroid=/Android/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isMobile=isAndroid||isIOS;
+const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
+let finalBlob=null,finalJpg='';
+const fname=()=>`추억사진관 네컷 ${S.year}.png`;
+function openSheet(msg){
+  if(!finalCanvas)return;if(!finalJpg)finalJpg=finalCanvas.toDataURL('image/jpeg',.92);
+  $('#sheetImg').src=finalJpg;if(msg)$('#sheetMsg').innerHTML=msg;
+  const ext=$('#extOpen'),url=location.href.split('#')[0];
+  if(inApp&&/^https:/.test(url)){ext.hidden=false;ext.href=/KAKAOTALK/i.test(UA)?'kakaotalk://web/openExternal?url='+encodeURIComponent(url):(isAndroid?'intent://'+url.replace(/^https:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end':url)}else ext.hidden=true;
+  $('#sheet').hidden=false;
+}
+$('#sheetClose').onclick=()=>{$('#sheet').hidden=true};
+$('#bigView').onclick=()=>openSheet('사진을 길게 누른 뒤 <b>‘이미지 다운로드’</b> 또는 <b>‘이미지 저장’</b>을 고르세요.');
+async function shareImg(){
+  const f=new File([finalBlob],fname(),{type:'image/png'});
+  await navigator.share({files:[f],title:'추억사진관 네컷'});
+}
+$('#share').onclick=async()=>{if(!finalBlob)return;try{await shareImg()}catch(e){if(e&&e.name!=='AbortError')openSheet()}};
 $('#save').onclick=async()=>{
-  if(!finalCanvas)return;const blob=await new Promise(r=>finalCanvas.toBlob(r,'image/png'));const fn=`추억사진관 네컷 ${S.year}.png`;
-  if(dl){try{await dl.save({filename:fn,data:blob});$('#note').textContent='저장했어요. 또 오세요!';return}catch(e){if(e&&e.code==='declined'){$('#note').textContent='저장을 취소했어요.';return}}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();
-  $('#note').textContent='저장이 안 되면 사진을 길게 누르거나 오른쪽 클릭해서 저장해 주세요.';
+  if(!finalCanvas||!finalBlob){$('#note').textContent='인화가 끝나면 다시 눌러 주세요.';return}
+  const note=t=>{$('#note').textContent=t};
+  if(dl){try{await dl.save({filename:fname(),data:finalBlob});note('저장했어요. 또 오세요!');return}catch(e){if(e&&e.code==='declined'){note('저장을 취소했어요.');return}openSheet('이 앱에서는 바로 저장이 안 돼요. 사진을 길게 눌러 저장하거나, 휴대폰 브라우저(크롬 등)에서 열어 주세요.');return}}
+  if(inApp){openSheet('앱 안의 브라우저에서는 다운로드가 막혀 있어요. 사진을 길게 눌러 저장하거나 <b>다른 브라우저로 열기</b>를 눌러 주세요.');return}
+  if(isIOS&&navigator.canShare){try{await shareImg();note('공유 창에서 ‘이미지 저장’을 누르면 사진 앱에 저장돼요.');return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(finalBlob);a.download=fname();a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1500)}catch(e){}
+  if(isMobile){note('다운로드 폴더(갤러리)에 저장했어요. 안 보이면 ‘사진 크게 보기’를 눌러 길게 눌러 저장해 주세요.')}
+  else note('사진을 내려받았어요. 또 오세요!');
 };
 $('#again').onclick=()=>{S.shots=[null,null,null,null];S.paint=[[],[],[],[]];S.dev=[];$('#still').hidden=true;go(2)};
 $('#reset').onclick=()=>{S.shots=[null,null,null,null];S.paint=[[],[],[],[]];S.dev=[];S.reached=1;$('#stamp').classList.remove('hit');$('#still').hidden=true;go(1)};
