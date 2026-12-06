@@ -289,6 +289,11 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
 .desk h2{color:#fff}.desk p{margin-top:0}
 .lightbox{position:relative;max-width:360px;margin:0 auto;padding:16px;background:#fffbe8;border-radius:6px;box-shadow:0 0 0 6px #3a2617,0 0 40px rgba(255,240,190,.7)}
 .lightbox img{display:block;width:100%;border:1px solid #d8ccb6}
+#paintCv{position:absolute;left:16px;top:16px;width:calc(100% - 32px);aspect-ratio:3/4;height:auto}
+#paintCv.brushing{cursor:crosshair;touch-action:none}
+.brushes{display:flex;flex-wrap:wrap;gap:6px}.brushes button{min-height:44px;padding:4px 14px;border-radius:22px;border:2px solid #fff7e8;background:transparent;color:#fff7e8;cursor:pointer}
+.brushes button[aria-pressed=true]{background:#fff7e8;color:#2a1a10}
+.brushes i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .tool{position:absolute;width:120px;height:120px;pointer-events:none;opacity:0;transition:opacity .2s;left:42%;top:30%}
 .tool.on{opacity:1}
 .pencil.on{animation:scrib .9s steps(1,end) infinite}
@@ -313,6 +318,7 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
         <p>창가 밝은 자리에서 연필로 잡티와 주름을 지우고, 손 채색 사진이면 붓으로 볼과 입술에 물감을 입혀요.</p>
         <div class="lightbox">
           <img id="rtImg" alt="수정 중인 사진">
+          <canvas id="paintCv" width="900" height="1200" aria-label="볼과 입술을 칠하는 곳"></canvas>
           <svg class="tool pencil" id="pencil" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(35 60 60)"><rect x="52" y="-6" width="16" height="78" fill="#f2c230" stroke="#2a1a10" stroke-width="2"/><rect x="52" y="-14" width="16" height="10" fill="#e98a9a" stroke="#2a1a10" stroke-width="2"/><polygon points="52,72 68,72 60,92" fill="#e9d2b0" stroke="#2a1a10" stroke-width="2"/><polygon points="57,84 63,84 60,92" fill="#2a1a10"/></g></svg>
           <svg class="tool brush" id="brush" viewBox="0 0 120 120" aria-hidden="true"><g transform="rotate(-30 60 60)"><rect x="56" y="-10" width="8" height="70" fill="#8a5a34" stroke="#2a1a10" stroke-width="2"/><rect x="54" y="58" width="12" height="14" fill="#bbb" stroke="#2a1a10" stroke-width="2"/><path d="M54 72 Q60 98 66 72 Z" fill="#e8737f" stroke="#2a1a10" stroke-width="2"/></g></svg>
           <span class="rtTag" id="rtTag">수정 준비</span>
@@ -320,6 +326,7 @@ fieldset{border:0;margin:0 0 20px;padding:0}legend{font-weight:700;margin-bottom
         <div class="rtThumbs" id="rtThumbs"></div>
       </div>
       <div class="ctl">
+        <div><b>손 채색 붓</b><div class="brushes" id="brushes"><button data-b="cheek" aria-pressed="false"><i style="background:#ec6876"></i>볼 터치</button><button data-b="lip" aria-pressed="false"><i style="background:#c41e30"></i>입술</button><button data-b="clear">이 컷 지우기</button></div><span class="small" id="brushHint">붓을 고른 뒤 사진 위 볼과 입술을 문질러 보세요. 칠한 색은 완성 사진에도 들어가요.</span></div>
         <label><b>연필 수정 <span id="rv">40</span></b><input type="range" id="retouch" min="0" max="100" value="40"><span class="small">높을수록 피부가 뽀얗고 부드러워져요.</span></label>
         <label class="tog"><input type="checkbox" id="dust" checked> 먼지·잔기스 남기기</label>
         <label class="tog"><input type="checkbox" id="deckle" checked> 톱니 테두리로 재단</label>
@@ -459,7 +466,7 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const FILMS={bw:['흑백 은염 인화','깊은 검정, 거친 입자'],sepia:['세피아 바랜 사진','누렇게 익은 갈색 톤'],hand:['손 채색 사진','흑백 위에 옅은 물감'],color80:['80년대 컬러','붉게 바랜 필름 색']};
 const LINES=[['자, 렌즈 보시고요. 턱 살짝 당기세요.','어깨 힘 빼시고, 눈 크게 뜨세요!','좋아요, 이번엔 살짝 웃어 볼까요? 김치~','마지막 장입니다. 움직이지 마세요!'],'찰칵! 좋습니다.'];
 const now=new Date();
-const S={layout:'grid',film:'bw',paper:'dark',interval:5,year:1985,name:'',mirror:true,shots:[null,null,null,null],dev:[],busy:false,step:1,reached:1,mode:'cam'};
+const S={layout:'grid',film:'bw',paper:'dark',interval:5,year:1985,name:'',mirror:true,shots:[null,null,null,null],paint:[[],[],[],[]],dev:[],busy:false,step:1,reached:1,mode:'cam'};
 let stream=null,dl=null,finalCanvas=null,ac=null;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -556,7 +563,7 @@ async function shootSeq(list){
     $('#bubble').textContent=`${i+1}번째 컷 — ${LINES[0][i]}`;
     for(let t=S.interval;t>0;t--){$('#count').textContent=t;await wait(1000)}
     $('#count').textContent='';
-    if(stream&&video.videoWidth)S.shots[i]=crop(video,video.videoWidth,video.videoHeight,S.mirror);else S.shots[i]=guest(i);
+    S.paint[i]=[];if(stream&&video.videoWidth)S.shots[i]=crop(video,video.videoWidth,video.videoHeight,S.mirror);else S.shots[i]=guest(i);
     const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');sound();const rm_=$('.room');rm_.classList.add('pop');setTimeout(()=>rm_.classList.remove('pop'),260);
     $('#bubble').textContent=LINES[1];thumbs();await wait(1100);
   }
@@ -566,7 +573,7 @@ async function shootSeq(list){
 $('#shoot').onclick=()=>shootSeq([0,1,2,3]);
 $('#thumbs').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||S.busy)return;const i=+b.dataset.i;
-  if(stream)shootSeq([i]);else if(S.mode==='sample'){S.shots[i]=guest(i);S.dev=[];thumbs()}else{pending=i;$('#file').removeAttribute('multiple');$('#file').click()}
+  if(stream)shootSeq([i]);else if(S.mode==='sample'){S.paint[i]=[];S.shots[i]=guest(i);S.dev=[];thumbs()}else{pending=i;$('#file').removeAttribute('multiple');$('#file').click()}
 });
 let pending=null;
 $('#file').onchange=async e=>{
@@ -575,18 +582,24 @@ $('#file').onchange=async e=>{
   for(let k=0;k<Math.min(fs.length,slots.length);k++){
     const url=URL.createObjectURL(fs[k]),im=new Image();
     await new Promise(r=>{im.onload=r;im.onerror=r;im.src=url});
-    if(im.naturalWidth)S.shots[slots[k]]=crop(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(url);
+    S.paint[slots[k]]=[];if(im.naturalWidth)S.shots[slots[k]]=crop(im,im.naturalWidth,im.naturalHeight,false);URL.revokeObjectURL(url);
   }
   if(fs.length<4&&slots.length===4){for(let i=fs.length;i<4;i++)if(!S.shots[i])S.shots[i]=null}
   S.dev=[];showStill();thumbs();
   $('#bubble').textContent=S.shots.every(Boolean)?'사진 네 장 다 받았습니다. 암실로 가져가 볼까요?':`${S.shots.filter(Boolean).length}장 받았어요. 빈 칸을 눌러 나머지도 채워 주세요.`;
 };
-$('#sample').onclick=()=>{S.mode='sample';S.shots=[0,1,2,3].map(guest);S.dev=[];showStill();thumbs();$('#bubble').textContent='견본 손님 네 컷 찍어 놨습니다. (그림으로 그린 손님이에요.) 암실로 가 보시죠!'};
+$('#sample').onclick=()=>{S.mode='sample';S.paint=[[],[],[],[]];S.shots=[0,1,2,3].map(guest);S.dev=[];showStill();thumbs();$('#bubble').textContent='견본 손님 네 컷 찍어 놨습니다. (그림으로 그린 손님이에요.) 암실로 가 보시죠!'};
 function showStill(){const f=S.shots.find(Boolean);if(!f)return;const c=$('#still');c.width=900;c.height=1200;c.getContext('2d').drawImage(f,0,0);c.hidden=false;c.style.filter=PREV[S.film];$('#empty').hidden=true}
 $('#toDark').onclick=()=>go(3);
 
 /* 암실: 현상 */
 function curve(t,k){const s=t*t*(3-2*t);return t+k*(s-t)}
+const DAB={cheek:{r:.075,c:'rgba(236,104,118,'},lip:{r:.026,c:'rgba(196,30,48,'}};
+function paintDabs(x,list,W,H){
+  x.save();x.globalCompositeOperation='multiply';
+  for(const d of list){const k=DAB[d.t],r=k.r*W,X=d.x*W,Y=d.y*H,g=x.createRadialGradient(X,Y,0,X,Y,r);g.addColorStop(0,k.c+(d.t==='lip'?'.5)':'.32)'));g.addColorStop(1,k.c+'0)');x.fillStyle=g;x.beginPath();x.arc(X,Y,r,0,7);x.fill()}
+  x.restore();
+}
 function develop(src,film,o,seed){
   const W=900,H=1200,c=mk(W,H),x=c.getContext('2d');x.drawImage(src,0,0);
   if(o.retouch>0){const t=mk(90,120),tx=t.getContext('2d');tx.drawImage(src,0,0,90,120);x.imageSmoothingQuality='high';
@@ -604,6 +617,7 @@ function develop(src,film,o,seed){
   x.putImageData(im,0,0);
   if(film==='color80'){const lg=x.createLinearGradient(W,0,W*.55,H*.4);lg.addColorStop(0,'rgba(255,120,60,.32)');lg.addColorStop(1,'rgba(255,120,60,0)');x.fillStyle=lg;x.fillRect(0,0,W,H)}
   if(film==='sepia'){x.fillStyle='rgba(120,80,20,.08)';for(let k=0;k<5;k++){x.beginPath();x.ellipse(R()*W,R()*H,40+R()*90,30+R()*70,0,0,7);x.fill()}}
+  if(o.paint&&o.paint.length)paintDabs(x,o.paint,W,H);
   if(o.dust){for(let k=0;k<55;k++){x.fillStyle=R()<.75?`rgba(255,255,250,${.5+R()*.5})`:'rgba(20,15,10,.6)';x.beginPath();x.arc(R()*W,R()*H,.6+R()*1.9,0,7);x.fill()}
     x.strokeStyle='rgba(255,255,250,.35)';x.lineWidth=1;for(let k=0;k<2;k++){const sx=R()*W;x.beginPath();x.moveTo(sx,R()*200);x.bezierCurveTo(sx+R()*40-20,H*.4,sx+R()*60-30,H*.7,sx+R()*50-25,H-R()*200);x.stroke()}}
   return c;
@@ -612,7 +626,8 @@ const opt=()=>({retouch:+$('#retouch').value,dust:$('#dust').checked});
 $('#seg').innerHTML=Object.entries(FILMS).map(([k,[n]])=>`<button data-f="${k}" aria-pressed="false">${n}</button>`).join('');
 const RM=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,W=ms=>wait(RM()?0:ms);
 let runId=0;
-const devAll=()=>{S.dev=S.shots.map((s,i)=>s?develop(s,S.film,opt(),seeds[i]):null)};
+const optI=i=>({...opt(),paint:S.paint[i]});
+const devAll=()=>{S.dev=S.shots.map((s,i)=>s?develop(s,S.film,optI(i),seeds[i]):null)};
 async function darkroom(){
   const my=++runId,live=()=>my===runId&&S.step===3,msg=t=>{$('#dmsg').textContent=t},baths=$$('#baths .bath'),enl=$('#enl');
   $('#toDesk').disabled=true;baths.forEach(b=>b.classList.remove('on'));
@@ -639,6 +654,24 @@ async function desk(){
   for(let i=0;i<4;i++){setRt(i);await work(1000,`${i+1}번째 컷 ${S.film==='hand'?'수정하고 색 입히는 중…':'연필로 수정하는 중…'}`);if(my!==runId||S.step!==4)return}
   $('#rtTag').textContent='수정 끝! 봉투에 담아 드릴게요';$('#toBag').disabled=false;
 }
+let brush=null;
+const pcv=$('#paintCv'),pcx=pcv.getContext('2d');
+$('#brushes').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.b==='clear'){S.paint[deskSel]=[];repaint();return}
+  brush=brush===b.dataset.b?null:b.dataset.b;
+  $$('#brushes button[data-b=cheek],#brushes button[data-b=lip]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===brush));
+  pcv.classList.toggle('brushing',!!brush);
+  $('#brushHint').textContent=brush?(brush==='cheek'?'양쪽 볼을 살살 문질러 주세요.':'입술 위를 짧게 문질러 주세요.'):'붓을 고른 뒤 사진 위 볼과 입술을 문질러 보세요. 칠한 색은 완성 사진에도 들어가요.';
+};
+let painting=false,lastP=null;
+function dabAt(e){const r=pcv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(x<0||x>1||y<0||y>1)return;
+  if(lastP&&Math.hypot((x-lastP.x)*3,(y-lastP.y)*4)<(brush==='lip'?.03:.06))return;lastP={x,y};
+  const d={x:+x.toFixed(4),y:+y.toFixed(4),t:brush};S.paint[deskSel].push(d);paintDabs(pcx,[d],900,1200);}
+pcv.addEventListener('pointerdown',e=>{if(!brush||!S.dev[deskSel])return;painting=true;lastP=null;pcv.setPointerCapture(e.pointerId);pcx.clearRect(0,0,900,1200);dabAt(e)});
+pcv.addEventListener('pointermove',e=>{if(painting)dabAt(e)});
+const endP=()=>{if(!painting)return;painting=false;repaint()};
+pcv.addEventListener('pointerup',endP);pcv.addEventListener('pointercancel',endP);
+function repaint(){const i=deskSel;if(!S.shots[i])return;S.dev[i]=develop(S.shots[i],S.film,optI(i),seeds[i]);pcx.clearRect(0,0,900,1200);setRt(i);const tb=$$('#rtThumbs img')[i];if(tb)tb.src=S.dev[i].toDataURL('image/jpeg',.5)}
 $('#rtThumbs').onclick=e=>{const b=e.target.closest('button');if(b)setRt(+b.dataset.i)};
 let tmr;const redo=()=>{clearTimeout(tmr);tmr=setTimeout(async()=>{devAll();if(S.step!==4)return;deskThumbs();setRt(deskSel);await work(800,'다시 손보는 중…');$('#rtTag').textContent='수정 끝! 봉투에 담아 드릴게요'},160)};
 $('#retouch').oninput=e=>{$('#rv').textContent=e.target.value;redo()};
@@ -652,7 +685,7 @@ function deckle(X,Y,w,h){const p=new Path2D(),s=12,t=6,nx=Math.round(w/s),ny=Mat
   for(let k=1;k<=nx;k++)p.lineTo(X+w-k*sx,Y+h-(k%2?t:0));for(let k=1;k<=ny;k++)p.lineTo(X+(k%2?t:0),Y+h-k*sy);p.closePath();return p}
 async function compose(){
   try{await Promise.all(['64px "Black Han Sans"','48px "Nanum Pen Script"'].map(f=>document.fonts.load(f)))}catch(e){}
-  if(S.dev.length<4||S.dev.some(d=>!d))S.dev=S.shots.map((s,i)=>develop(s,S.film,opt(),seeds[i]));
+  if(S.dev.length<4||S.dev.some(d=>!d))S.dev=S.shots.map((s,i)=>develop(s,S.film,optI(i),seeds[i]));
   const st=S.layout==='strip',fw=st?800:820,fh=Math.round(fw*4/3),m=st?50:60,gap=st?30:40,foot=230,cols=st?1:2,rows=st?4:2;
   const W=m*2+cols*fw+(cols-1)*gap,H=m+rows*fh+(rows-1)*gap+foot,c=mk(W,H),x=c.getContext('2d'),dark=S.paper==='dark',R=rng(7);
   x.fillStyle=dark?'#221a14':'#f5f0e5';x.fillRect(0,0,W,H);
@@ -685,8 +718,8 @@ $('#save').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();
   $('#note').textContent='저장이 안 되면 사진을 길게 누르거나 오른쪽 클릭해서 저장해 주세요.';
 };
-$('#again').onclick=()=>{S.shots=[null,null,null,null];S.dev=[];$('#still').hidden=true;go(2)};
-$('#reset').onclick=()=>{S.shots=[null,null,null,null];S.dev=[];S.reached=1;$('#stamp').classList.remove('hit');$('#still').hidden=true;go(1)};
+$('#again').onclick=()=>{S.shots=[null,null,null,null];S.paint=[[],[],[],[]];S.dev=[];$('#still').hidden=true;go(2)};
+$('#reset').onclick=()=>{S.shots=[null,null,null,null];S.paint=[[],[],[],[]];S.dev=[];S.reached=1;$('#stamp').classList.remove('hit');$('#still').hidden=true;go(1)};
 }
 </script>
 </body>
