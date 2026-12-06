@@ -766,6 +766,15 @@ if(inApp&&/^https:/.test(location.href)){
   if(/KAKAOTALK/i.test(UA)){try{location.href=extHref()}catch(e){}}
 }
 $('#extCopy').onclick=e=>copyUrl(e.currentTarget);
+async function copyQuiet(){const u=pageUrl();try{await navigator.clipboard.writeText(u);return true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch(e2){return false}}}
+function tryExternal(e){
+  e.preventDefault();const p=copyQuiet();const href=extHref();
+  setTimeout(async()=>{if(document.visibilityState!=='visible')return;const ok=await p;
+    const m=(ok?'<b>앱이 바깥으로 이동을 막았어요.</b> 주소를 복사해 뒀으니 크롬을 열고 주소창에 붙여넣어 주세요. ':'<b>앱이 바깥으로 이동을 막았어요.</b> ')+'또는 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저로 열기’</b>를 눌러 주세요.';
+    $('#inapp p').innerHTML=m;if(!$('#sheet').hidden)$('#sheetMsg').innerHTML=m;},1500);
+  location.href=href;
+}
+$('#inappOpen').onclick=tryExternal;$('#extOpen').onclick=tryExternal;
 const fname=()=>`추억사진관 네컷 ${S.year}.jpg`;
 function openSheet(msg){
   if(!finalCanvas)return;if(!finalJpg)finalJpg=finalCanvas.toDataURL('image/jpeg',.92);
