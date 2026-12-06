@@ -32,13 +32,16 @@ button,select,input{font:inherit;font-size:16px;color:inherit}
 <body>
 <style>
 .inapp{position:sticky;top:0;z-index:70;background:#b8322a;color:#fff;padding:10px max(4vw,12px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:15px;line-height:1.4}
-.inapp p{margin:0;flex:1 1 260px}
+.inapp p{margin:0;flex:1 1 260px;padding-right:44px}
 .inapp a,.inapp button{min-height:44px;display:inline-flex;align-items:center;padding:6px 14px;border-radius:6px;border:2px solid #fff;background:#fff;color:#b8322a;font-weight:700;text-decoration:none;cursor:pointer;font-size:15px}
 .inapp button{background:transparent;color:#fff}
+.inapp .arrow{position:fixed;top:6px;right:10px;z-index:71;font-size:44px;line-height:1;color:#ffd779;text-shadow:0 2px 6px rgba(0,0,0,.5);animation:poke 1s ease-in-out infinite alternate;pointer-events:none}
+@keyframes poke{from{transform:translate(0,0)}to{transform:translate(4px,-6px)}}
 </style>
 <div class="inapp" id="inapp" hidden>
   <p><b>앱 안의 브라우저에서는 카메라와 사진 저장이 막혀요.</b> 크롬(아이폰은 사파리)으로 열어 주세요. 버튼이 안 되면 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저로 열기’</b>를 눌러 주세요.</p>
-  <a id="inappOpen">크롬으로 열기</a><button id="inappCopy">주소 복사</button>
+  <span class="arrow" id="inappArrow" aria-hidden="true" hidden>↗</span>
+  <a id="inappOpen" hidden>크롬으로 열기</a><button id="inappCopy">주소 복사</button>
 </div>
 
 <style>
@@ -752,7 +755,7 @@ if(window.claude&&claude.use)claude.use('downloads').then(d=>{dl=d}).catch(()=>{
 const UA=navigator.userAgent,isAndroid=/Android/i.test(UA),isIOS=/iPhone|iPad|iPod/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isMobile=isAndroid||isIOS;
 const inApp=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|Line\/|DaumApps|everytimeApp|; wv\)/i.test(UA);
 let finalBlob=null,finalJpg='';
-const pageUrl=()=>location.href.split('#')[0];
+const pageUrl=()=>location.href.split('#')[0],canJump=/KAKAOTALK/i.test(UA);
 function extHref(){const u=pageUrl();
   if(/KAKAOTALK/i.test(UA))return 'kakaotalk://web/openExternal?url='+encodeURIComponent(u);
   if(isIOS)return u.replace(/^https:\/\//,'x-safari-https://');
@@ -761,7 +764,9 @@ async function copyUrl(btn){const u=pageUrl();let ok=false;
   try{await navigator.clipboard.writeText(u);ok=true}catch(e){try{const t=document.createElement('textarea');t.value=u;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(e2){}}
   btn.textContent=ok?'복사했어요! 크롬 주소창에 붙여넣기':u;}
 if(inApp&&/^https:/.test(location.href)){
-  $('#inapp').hidden=false;$('#inappOpen').href=extHref();$('#inappOpen').textContent=isIOS?'사파리로 열기':'크롬으로 열기';
+  $('#inapp').hidden=false;
+  if(canJump){$('#inappOpen').hidden=false;$('#inappOpen').href=extHref();$('#inappOpen').textContent=isIOS?'사파리로 열기':'크롬으로 열기'}
+  else{$('#inappArrow').hidden=false;$('#inapp p').innerHTML='<b>오른쪽 위 ⋯ 를 눌러 ‘외부 브라우저에서 열기’를 골라 주세요.</b> 앱 안에서는 카메라와 사진 저장이 막혀요. 메뉴가 없으면 주소를 복사해 '+(isIOS?'사파리':'크롬')+' 주소창에 붙여넣어 주세요.'}
   $('#inappCopy').onclick=e=>copyUrl(e.currentTarget);
   if(/KAKAOTALK/i.test(UA)){try{location.href=extHref()}catch(e){}}
 }
@@ -780,7 +785,7 @@ function openSheet(msg){
   if(!finalCanvas)return;if(!finalJpg)finalJpg=finalCanvas.toDataURL('image/jpeg',.92);
   $('#sheetImg').src=finalJpg;if(msg)$('#sheetMsg').innerHTML=msg;
   const ext=$('#extOpen'),url=location.href.split('#')[0];
-  ext.hidden=!inApp;$('#extCopy').hidden=!inApp;if(inApp){ext.href=extHref();ext.textContent=isIOS?'사파리로 열기':'크롬으로 열기'}
+  ext.hidden=!(inApp&&canJump);$('#extCopy').hidden=!inApp;if(inApp&&canJump){ext.href=extHref();ext.textContent=isIOS?'사파리로 열기':'크롬으로 열기'}
   $('#sheet').hidden=false;
 }
 $('#sheetClose').onclick=()=>{$('#sheet').hidden=true};
@@ -794,7 +799,7 @@ $('#save').onclick=async()=>{
   if(!finalCanvas||!finalBlob){$('#note').textContent='인화가 끝나면 다시 눌러 주세요.';return}
   const note=t=>{$('#note').textContent=t};
   if(dl){try{await dl.save({filename:fname(),data:finalBlob});note('저장했어요. 또 오세요!');return}catch(e){if(e&&e.code==='declined'){note('저장을 취소했어요.');return}openSheet('이 앱에서는 바로 저장이 안 돼요. 사진을 길게 눌러 저장하거나, 휴대폰 브라우저(크롬 등)에서 열어 주세요.');return}}
-  if(inApp){openSheet('앱 안의 브라우저(인스타그램·카톡 등)에서는 저장이 막혀 있어요. <b>'+(isIOS?'사파리':'크롬')+'으로 열기</b>를 누르거나, 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저로 열기’</b>를 고른 뒤 다시 찍어 주세요.');return}
+  if(inApp){openSheet('앱 안의 브라우저(인스타그램·카톡 등)에서는 저장이 막혀 있어요. 사진을 길게 눌러 저장해 보고, 안 되면 오른쪽 위 <b>⋯</b> 메뉴에서 <b>‘외부 브라우저에서 열기’</b>를 고른 뒤 다시 찍어 주세요.');return}
   if(isIOS&&navigator.canShare){try{await shareImg();note('공유 창에서 ‘이미지 저장’을 누르면 사진 앱에 저장돼요.');return}catch(e){if(e&&e.name==='AbortError')return}}
   try{const a=document.createElement('a');a.href=URL.createObjectURL(finalBlob);a.download=fname();a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove()},1500)}catch(e){}
   if(isMobile){note('다운로드 폴더(갤러리)에 저장했어요. 안 보이면 ‘사진 크게 보기’를 눌러 길게 눌러 저장해 주세요.')}
