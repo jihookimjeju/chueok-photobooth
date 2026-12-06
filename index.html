@@ -532,13 +532,23 @@ $('#outBtn').onclick=()=>{stopCam();$('#door').classList.remove('open');$('#insi
 
 /* 촬영실 */
 const video=$('#video');
+let camOpening=null;
+async function camReady(){
+  if(!stream||!stream.getVideoTracks().some(t=>t.readyState==='live'))await openCam();
+  for(let k=0;k<30&&!(video.videoWidth>0&&video.readyState>=2);k++){try{await video.play()}catch(e){}await wait(100)}
+  return !!stream&&video.videoWidth>0;
+}
 async function openCam(){
   thumbs();
-  if(stream||S.mode!=='cam')return;
-  $('#empty').hidden=false;$('#empty').textContent='카메라를 여는 중…';
+  if(stream&&stream.getVideoTracks().some(t=>t.readyState==='live'))return;
+  if(camOpening)return camOpening;
+  camOpening=openCamInner();try{await camOpening}finally{camOpening=null}
+}
+async function openCamInner(){
+  stream=null;$('#empty').hidden=false;$('#empty').textContent='카메라를 여는 중…';
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
-    video.srcObject=stream;await video.play();$('#empty').hidden=true;$('#fallback').hidden=true;$('#shoot').hidden=false;
+    video.srcObject=stream;try{await video.play()}catch(e){}S.mode='cam';$('#still').hidden=true;$('#empty').hidden=true;$('#fallback').hidden=true;$('#shoot').hidden=false;
   }catch(e){
     stream=null;S.mode='file';$('#empty').textContent='카메라 대신 사진 파일이나 견본 손님으로 찍어 볼까요?';
     $('#fallback').hidden=false;$('#shoot').hidden=true;$('#bubble').textContent='어이쿠, 이 화면에선 카메라가 안 켜지네요. 사진을 주시면 제가 인화해 드릴게요.';
@@ -587,7 +597,9 @@ async function shootSeq(list){
     $('#bubble').textContent=`${i+1}번째 컷 — ${LINES[0][i]}`;
     for(let t=S.interval;t>0;t--){$('#count').textContent=t;await wait(1000)}
     $('#count').textContent='';
-    S.paint[i]=[];if(stream&&video.videoWidth)S.shots[i]=crop(video,video.videoWidth,video.videoHeight,S.mirror);else S.shots[i]=guest(i);
+    S.paint[i]=[];
+    if(!(await camReady())){$('#count').textContent='';$('#bubble').textContent='어이쿠, 카메라 화면이 끊겼어요. 카메라를 다시 켰으니 한 번 더 눌러 주세요.';break}
+    S.shots[i]=crop(video,video.videoWidth,video.videoHeight,S.mirror);
     const f=$('#flash');f.classList.remove('go');void f.offsetWidth;f.classList.add('go');sound();const rm_=$('.room');rm_.classList.add('pop');setTimeout(()=>rm_.classList.remove('pop'),260);
     $('#bubble').textContent=LINES[1];thumbs();await wait(1100);
   }
